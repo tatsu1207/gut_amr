@@ -2,8 +2,8 @@
 """Supplementary Fig. 5 — community-wide pathway profiling (HUMAnN 3.9) and why butyrate is
 reported from the assemblies instead.
 
-(A) Number of MetaCyc pathways detected per sample at T0, T3 and R14, by group.
-(B) Read-level EC 2.8.3.8 (CPM) against the assembly-based terminal butyrate measure
+(a) Number of MetaCyc pathways detected per sample at T0, T3 and R14, by group.
+(c) Read-level EC 2.8.3.8 (CPM) against the assembly-based terminal butyrate measure
     (copies per genome equivalent, Fig. 6A), one point per sample.
 
 Colour scheme is the one shared by Figs. 1, 2, 3, 4 and 6: colour = antibiotic (Okabe-Ito),
@@ -79,7 +79,7 @@ axA.set_ylabel("MetaCyc pathways detected per sample")
 axA.set_xlabel("Timepoint")
 axA.yaxis.grid(True, color=GRID, lw=0.6)
 axA.set_axisbelow(True)
-axA.set_title("A", loc="left", fontweight="bold", fontsize=11, pad=8)
+axA.set_title("a", loc="left", fontweight="bold", fontsize=11, pad=8)
 axA.annotate("T3: antibiotic $p$ = 0.001, diet $p$ = 0.004\n(two-way ANOVA, interaction $p$ = 0.09)",
              xy=(0.985, 0.04), xycoords="axes fraction", ha="right", va="bottom",
              fontsize=7, color=MUTED)
@@ -116,7 +116,7 @@ axD.set_xlabel("Effective sequencing depth at T3 (genome equivalents)")
 axD.set_ylabel("MetaCyc pathways detected")
 axD.grid(True, color=GRID, lw=0.6)
 axD.set_axisbelow(True)
-axD.set_title("B", loc="left", fontweight="bold", fontsize=11, pad=8)
+axD.set_title("b", loc="left", fontweight="bold", fontsize=11, pad=8)
 axD.annotate(f"T3: Spearman $\\rho$ = {rho3:.2f}, $p$ = {pv3:.1g} ($n$ = {len(t3)})\n"
              f"antibiotic term after adjusting for depth: $p$ = 0.15; diet term: $p$ = 0.003",
              xy=(0.985, 0.06), xycoords="axes fraction", ha="right", va="bottom", fontsize=7,
@@ -146,7 +146,7 @@ axB.set_xlabel("Assembly: terminal butyrate genes ($but$ + $buk$, copies per gen
 axB.set_ylabel("HUMAnN: EC 2.8.3.8 (CPM, symlog)")
 axB.grid(True, color=GRID, lw=0.6)
 axB.set_axisbelow(True)
-axB.set_title("C", loc="left", fontweight="bold", fontsize=11, pad=8)
+axB.set_title("c", loc="left", fontweight="bold", fontsize=11, pad=8)
 axB.annotate(f"Spearman $\\rho$ = {rho:.2f}, $p$ = {pv:.2f} ($n$ = {len(m)})",
              xy=(0.985, 0.94), xycoords="axes fraction", ha="right", va="top", fontsize=7.5,
              color=INK)
