@@ -11,8 +11,8 @@ untreated CTL and HFD groups. Dropping the untreated groups (a three-level facto
 materially different p-values and answers a different question; both are reported below so the
 distinction is explicit.
 
-Input:  ../../../KJM_info/manuscript/supplementary_tables.xlsx  sheet SD15_humann_pathways
-Output: tables/richness_depth_models.tsv  (sheet SD15b of the supplementary workbook)
+Input:  ../../../KJM_info/manuscript/supplementary_tables.xlsx  sheet SD14_humann_pathways
+Output: tables/richness_depth_models.tsv  (sheet SD14b of the supplementary workbook)
 """
 import os
 import numpy as np
@@ -28,7 +28,7 @@ os.makedirs(OUT, exist_ok=True)
 
 UNTREATED = "NONE"   # the label the published sheet uses for the CTL and HFD groups
 
-d = pd.read_excel(XLSX, "SD15_humann_pathways", index_col=0)
+d = pd.read_excel(XLSX, "SD14_humann_pathways", index_col=0)
 # The published sheet labels the untreated rows "NONE". That spelling matters: the literal string
 # "None" is in pandas' default na_values, so a sheet holding "None" (or a blank cell) is read back as
 # NaN and statsmodels then DROPS those rows, silently fitting a three-level antibiotic factor on 18

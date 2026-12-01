@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the single merged Supplementary Information PDF required by npj Biofilms and Microbiomes.
 
-Large data tables stay in supplementary_tables.xlsx as Supplementary Data 1-14 (titles and
+Large data tables stay in supplementary_tables.xlsx as Supplementary Data 1-15 (titles and
 legends listed here); figures and Supplementary Table 1 are rendered inline.
 """
 import os
@@ -49,7 +49,7 @@ contents = [
     ["Supplementary Table 1", "PERMANOVA results across timepoints"],
     ["Supplementary Data 1-15", "Titles and legends; the data are provided as a separate Excel workbook "
                                 "(supplementary_tables.xlsx), one or more sheets per item, sheet names "
-                                "prefixed SD1-SD14"],
+                                "prefixed SD1-SD15"],
 ]
 t = Table([[Paragraph(f"<b>{a}</b>", SMALL), Paragraph(b, SMALL)] for a, b in contents],
           colWidths=[1.6*inch, 4.6*inch])
