@@ -5,6 +5,7 @@ Large data tables stay in supplementary_tables.xlsx as Supplementary Data 1-15 (
 legends listed here); figures and Supplementary Table 1 are rendered inline.
 """
 import os
+import re
 import sys
 import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -19,6 +20,15 @@ from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Image,
 XL = "/home/unnot/vault/KJM_info/manuscript/supplementary_tables.xlsx"
 FIGM = "/home/unnot/vault/kjm/miseq/dada2_output/figures"
 OUT = "/home/unnot/vault/KJM_info/manuscript/Supplementary_Information.pdf"
+MS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manuscript.txt")
+# Title and author line come from manuscript.txt so they cannot drift from the main text.
+# They used to be hardcoded here, and the rev. 10.37 retitle did not reach this PDF.
+with open(MS) as _f:
+    # line 2 of manuscript.txt is blank; take the first two NON-blank lines
+    _head = [l.strip() for l in _f if l.strip()][:2]
+TITLE = _head[0]
+# manuscript.txt line 2 carries affiliation superscripts ("Jungman Kim1, Tatsuya Unno2,*"); strip them
+AUTHORS = re.sub(r"[\d*]+", "", _head[1]).replace(" ,", ",").strip().rstrip(",")
 
 ss = getSampleStyleSheet()
 H1 = ParagraphStyle("H1", parent=ss["Heading1"], fontName="Times-Bold", fontSize=13, spaceAfter=10)
@@ -33,10 +43,8 @@ doc = SimpleDocTemplate(OUT, pagesize=A4, topMargin=0.8*inch, bottomMargin=0.8*i
 S = []
 
 S.append(Paragraph("Supplementary Information", H1))
-S.append(Paragraph(
-    "Intrinsic, chromosomally encoded resistance dominates the gut resistome, and high-fat "
-    "diet is associated with failed recovery of butyrate-synthesis capacity after amoxicillin in mice", BODY))
-S.append(Paragraph("Jungman Kim, Tatsuya Unno", BODY))
+S.append(Paragraph(TITLE, BODY))
+S.append(Paragraph(AUTHORS, BODY))
 S.append(Spacer(1, 16))
 
 S.append(Paragraph("Contents", H2))
@@ -161,7 +169,6 @@ table(perm, "Supplementary Table 1",
 # the Supplementary information list in manuscript.txt so the two cannot drift apart.
 import re
 from openpyxl import load_workbook
-MS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manuscript.txt")
 items = [l.strip() for l in open(MS) if re.match(r"Supplementary Data \d+\. ", l)]
 sheets = load_workbook(XL, read_only=True).sheetnames
 S.append(Paragraph("Supplementary Data", H2))
