@@ -68,10 +68,10 @@ for (tp in TP) {
   if (nlevels(g) < 2) next
   d <- vegdist(sub, method="bray")
   set.seed(42)
-  pm <- adonis2(d ~ g, permutations=999)
+  pm <- adonis2(d ~ g, permutations=9999)
   bd <- betadisper(d, g)
   set.seed(42)
-  pd <- permutest(bd, permutations=999)
+  pd <- permutest(bd, permutations=9999)
   res <- rbind(res, data.frame(
     timepoint = tp, n = length(idx), n_groups = nlevels(g),
     PERMANOVA_R2 = round(pm$R2[1], 4), PERMANOVA_F = round(pm$F[1], 3),

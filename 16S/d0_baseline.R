@@ -2,7 +2,7 @@
 # Pre-diet baseline (D0 = diet start, before HFD feeding): were ND- and HFD-assigned mice alike before
 # the diet, and how far did 13 weeks of diet move them (D0 vs T0h = antibiotic baseline)?
 # D0 samples: experiment == "ARG_D0", groups CTL/HFD = diet assignment (Early-cohort "EAR" samples excluded).
-# Same processing as run_diversity.R: rrarefy to 5,159 reads (seed 42), Bray-Curtis, adonis2 999 perm.
+# Same processing as run_diversity.R: rrarefy to 5,159 reads (seed 42), Bray-Curtis, adonis2 9,999 perm.
 suppressMessages(library(vegan))
 set.seed(42)
 D <- "/home/unnot/vault/kjm/miseq/dada2_output/"
@@ -22,17 +22,17 @@ p <- function(...) { cat(..., "\n"); cat(..., "\n", file = out) }
 p("n by stage x diet:"); tb <- table(m$stage, m$diet); for (r in rownames(tb)) p(r, paste(colnames(tb), tb[r, ], collapse = "  "))
 for (st in c("D0_prediet", "T0_postdiet")) {
   i <- m$stage == st
-  a <- adonis2(as.dist(as.matrix(bc)[i, i]) ~ diet, data = m[i, ], permutations = 999)
-  bd <- permutest(betadisper(as.dist(as.matrix(bc)[i, i]), m$diet[i]), permutations = 999)
+  a <- adonis2(as.dist(as.matrix(bc)[i, i]) ~ diet, data = m[i, ], permutations = 9999)
+  bd <- permutest(betadisper(as.dist(as.matrix(bc)[i, i]), m$diet[i]), permutations = 9999)
   w1 <- wilcox.test(shannon ~ diet, data = m[i, ], exact = FALSE)
   w2 <- wilcox.test(richness ~ diet, data = m[i, ], exact = FALSE)
-  p(sprintf("%s  PERMANOVA diet R2 = %.3f p = %.3f | PERMDISP p = %.3f", st, a$R2[1], a$`Pr(>F)`[1], bd$tab$`Pr(>F)`[1]))
+  p(sprintf("%s  PERMANOVA diet R2 = %.3f p = %.5f | PERMDISP p = %.4f", st, a$R2[1], a$`Pr(>F)`[1], bd$tab$`Pr(>F)`[1]))
   for (dt in c("ND", "HFD")) p(sprintf("   %s Shannon %.2f +/- %.2f  richness %.0f +/- %.0f", dt,
         mean(m$shannon[i & m$diet == dt]), sd(m$shannon[i & m$diet == dt]),
         mean(m$richness[i & m$diet == dt]), sd(m$richness[i & m$diet == dt])))
   p(sprintf("   Shannon ND vs HFD p = %.3f ; richness p = %.3f", w1$p.value, w2$p.value))
 }
-a <- adonis2(bc ~ stage * diet, data = m, permutations = 999, by = "terms")
+a <- adonis2(bc ~ stage * diet, data = m, permutations = 9999, by = "terms")
 p("Combined D0 + T0, terms:"); for (k in 1:3) p(sprintf("   %s R2 = %.3f p = %.3f", rownames(a)[k], a$R2[k], a$`Pr(>F)`[k]))
 # genus-level Lactococcus at D0 vs T0 (% of genus-assigned reads, as elsewhere)
 tax <- read.delim(paste0(D, "taxonomy.tsv"), row.names = 1, stringsAsFactors = FALSE)

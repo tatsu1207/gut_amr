@@ -24,8 +24,8 @@ for (tp in c("SD7","SD10","SD14")) for (ab in names(PAIRS)) {
   if (min(table(g)) < 2) next
   sub <- asv_rare[idx, ]; sub <- sub[, colSums(sub) > 0]
   d <- vegdist(sub, method="bray")
-  set.seed(42); pm <- adonis2(d ~ g, permutations=999)
-  bd <- betadisper(d, g); set.seed(42); pd <- permutest(bd, permutations=999)
+  set.seed(42); pm <- adonis2(d ~ g, permutations=9999)
+  bd <- betadisper(d, g); set.seed(42); pd <- permutest(bd, permutations=9999)
   disp <- tapply(bd$distances, g, mean)
   res <- rbind(res, data.frame(timepoint=tp, antibiotic=ab,
     n_ND=sum(g==PAIRS[[ab]][1]), n_HFD=sum(g==PAIRS[[ab]][2]),
