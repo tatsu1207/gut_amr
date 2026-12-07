@@ -4,6 +4,8 @@
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.units import inch, cm
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+
+from inline_format import rl, author_tokens, affiliation_tokens
 from reportlab.lib.enums import TA_LEFT, TA_CENTER, TA_JUSTIFY
 from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Image, Table, TableStyle,
@@ -110,10 +112,21 @@ def build_pdf():
     with open(MANUSCRIPT) as f:
         lines = f.readlines()
 
+    # The manuscript title is the first non-empty line. It is NEVER hardcoded here:
+    # this branch used to test startswith('Intrinsic, chromosomally encoded ...'),
+    # which stopped matching at the rev. 10.37 retitle and silently rendered the
+    # title as flush-left body text on page 1 until rev. 10.50.
+    doc_title = next(l.strip() for l in lines if l.strip())
+
     # Track sections to insert figures
+    # npj section names. The BMC-era names (Background, Conclusions, Declarations,
+    # Availability of data and materials) were retired in the rev. 10.37 restructure; a
+    # top-level section missing from this list is rendered as unstyled body text.
     section_heads = [
-        'Abstract', 'Background', 'Results', 'Discussion', 'Conclusions',
-        'Methods', 'List of abbreviations', 'Declarations', 'References',
+        'Abstract', 'Introduction', 'Results', 'Discussion',
+        'Methods', 'Data availability', 'Code availability', 'Acknowledgements',
+        'Author contributions', 'Competing interests',
+        'List of abbreviations', 'References',
         'Figure legends', 'Supplementary information',
     ]
     subsection_heads = [
@@ -137,10 +150,6 @@ def build_pdf():
         'Plasmid and phage', 'Mobile genetic element detection',
         'Butyrate-synthesis gene analysis', 'Use of large language models',
         'Statistical analysis',
-        'Code availability',
-        'Ethics approval', 'Consent for publication',
-        'Competing interests', 'Funding', 'Authors\' contributions',
-        'Acknowledgements', 'Availability of data',
     ]
 
     # Figure insertion points (after which subsection)
@@ -181,39 +190,38 @@ def build_pdf():
                 story.append(PageBreak())
             elif line == 'References':
                 story.append(PageBreak())
-            story.append(Paragraph(line, styles['SectionHead']))
+            story.append(Paragraph(rl(line), styles['SectionHead']))
 
         elif is_subsection:
             current_subsection = line
-            story.append(Paragraph(line, styles['SubsectionHead']))
+            story.append(Paragraph(rl(line), styles['SubsectionHead']))
 
-        elif line.startswith('Intrinsic, chromosomally encoded resistance dominates'):
-            story.append(Paragraph(line, styles['ManuscriptTitle']))
+        elif line == doc_title:
+            story.append(Paragraph(rl(line), styles['ManuscriptTitle']))
 
         elif line.startswith('Jungman Kim'):
-            story.append(Paragraph(line, styles['Authors']))
+            story.append(Paragraph(rl(line, author_tokens(line)), styles['Authors']))
 
         elif line.startswith('1 ') or line.startswith('2 ') or line.startswith('*Corresponding') or line.startswith('Department') or line.startswith('Email') or line.startswith('ORCID'):
-            story.append(Paragraph(line, styles['Affiliation']))
+            story.append(Paragraph(rl(line, affiliation_tokens(line)), styles['Affiliation']))
 
         elif line.startswith('Keywords:'):
-            story.append(Paragraph(f"<b>{line}</b>", styles['BodyText2']))
+            story.append(Paragraph(f"<b>{rl(line)}</b>", styles['BodyText2']))
 
         elif line.startswith('(') and line[1].isdigit() and ')' in line:
             # Group list items
-            story.append(Paragraph(line, styles['BodyText2']))
+            story.append(Paragraph(rl(line), styles['BodyText2']))
 
         elif any(line.startswith(f"{n}.") for n in range(1, 45)):
             # Reference entries
-            story.append(Paragraph(line, styles['RefStyle']))
+            story.append(Paragraph(rl(line), styles['RefStyle']))
 
         elif line.startswith('Supplementary '):
-            story.append(Paragraph(line, styles['RefStyle']))
+            story.append(Paragraph(rl(line), styles['RefStyle']))
 
         else:
-            # Regular paragraph - escape XML chars
-            safe_line = line.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
-            story.append(Paragraph(safe_line, styles['BodyText2']))
+            # Regular paragraph; rl() escapes XML and raises super/subscripts
+            story.append(Paragraph(rl(line), styles['BodyText2']))
 
         # Insert figures after relevant subsections end
         # Check if next line is empty (end of subsection content)
@@ -244,7 +252,7 @@ def build_pdf():
                                 else:
                                     raise FileNotFoundError(FIGURES.get(fig_key, fig_key))
                                 if caption:
-                                    safe_caption = caption.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+                                    safe_caption = rl(caption)
                                     m = re.match(r'(Fig\. \d+\.)(.*)', safe_caption)
                                     block.append(Paragraph(f"<b>{m.group(1)}</b>{m.group(2)}", styles['FigCaption']))
                                 story.append(KeepTogether(block))

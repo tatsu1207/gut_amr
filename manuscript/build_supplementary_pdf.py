@@ -13,6 +13,8 @@ import tplabels
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+
+from inline_format import rl
 from reportlab.lib.units import inch
 from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Image,
                                 PageBreak, Table, TableStyle)
@@ -43,8 +45,8 @@ doc = SimpleDocTemplate(OUT, pagesize=A4, topMargin=0.8*inch, bottomMargin=0.8*i
 S = []
 
 S.append(Paragraph("Supplementary Information", H1))
-S.append(Paragraph(TITLE, BODY))
-S.append(Paragraph(AUTHORS, BODY))
+S.append(Paragraph(rl(TITLE), BODY))
+S.append(Paragraph(rl(AUTHORS), BODY))
 S.append(Spacer(1, 16))
 
 S.append(Paragraph("Contents", H2))
@@ -71,9 +73,9 @@ def fig(path, w_in, title, legend):
     img = Image(path)
     r = (w_in * inch) / img.imageWidth
     img._restrictSize(img.imageWidth * r, img.imageHeight * r)
-    S.append(Paragraph(title, H2))
+    S.append(Paragraph(rl(title), H2))
     S.append(img)
-    S.append(Paragraph(legend, LEG))
+    S.append(Paragraph(rl(legend), LEG))
     S.append(PageBreak())
 
 
@@ -131,7 +133,7 @@ fig(os.path.expanduser("~/vault/kjm/hiseq/figures/figS5_humann_pathways.png"), 6
 
 
 def table(df, title, legend, maxrows=None, fontsize=7, landscape_page=False, colw=None):
-    S.append(Paragraph(title, H2))
+    S.append(Paragraph(rl(title), H2))
     d = df if maxrows is None else df.head(maxrows)
     data = [[Paragraph(f"<b>{c}</b>", ParagraphStyle('h', parent=SMALL, fontSize=fontsize))
              for c in d.columns]]
@@ -154,7 +156,7 @@ def table(df, title, legend, maxrows=None, fontsize=7, landscape_page=False, col
         ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
     ]))
     S.append(tb)
-    S.append(Paragraph(legend, LEG))
+    S.append(Paragraph(rl(legend), LEG))
     S.append(PageBreak())
 
 
@@ -179,7 +181,7 @@ for it in items:
     title, legend = it.split(". ", 1)
     sh = [x for x in sheets if re.match(rf"SD{n}(?:[a-z])?_", x)]
     assert sh, n
-    S.append(Paragraph(f"<b>{title}.</b> {legend} <i>Sheets: {', '.join(sh)}.</i>", LEG))
+    S.append(Paragraph(f"<b>{rl(title)}.</b> {rl(legend)} <i>Sheets: {', '.join(sh)}.</i>", LEG))
 
 doc.build(S)
 print("wrote", OUT)
