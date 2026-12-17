@@ -21,8 +21,8 @@ Two deliberate restrictions, each a false positive found in the real text:
   `12.0-15.9 g` as an en dash but would also mangle the IACUC approval number
   `2021-0058` and the AMRFinderPlus database release `2026-03-24.1`.
 
-`diet x antibiotic` is also left alone: converting the letter-x interaction
-operator is a style judgement, not a notation fix.
+The letter-x interaction operator IS converted, but only between the four factor
+names (diet, antibiotic, timepoint, group), so no ordinary prose can be caught.
 """
 import re
 
@@ -33,10 +33,84 @@ __all__ = ["tokenize", "rl", "add_runs", "author_tokens", "affiliation_tokens"]
 # encode it without an embedded font.
 _SUBS = (
     (re.compile(r"\+/-"), "±"),               # +/-  -> plus-minus
-    (re.compile(r"(?<=\d) x (?=\d)"), " × "),  # 3 x 10 -> multiplication
+    # Multiplication: "1.5 x 10^-5", "2 x 150 bp", "3 mice per group x 8 groups",
+    # "30 m x 0.25 mm". The right side must be a digit, which is what keeps this off
+    # ordinary prose; the left may be a word, for "per group x 8".
+    (re.compile(r"(?<=[A-Za-z0-9]) x (?=\d)"), " × "),
     (re.compile(r"(?<=\d) C\b"), " °C"),       # 4 C   -> degrees Celsius
-    (re.compile(r"\buL\b"), "µL"),             # uL    -> microlitre
+    # Micro- units written with a plain "u". Anchored to a preceding number so the
+    # English word "um" could never be caught: 0.25 um -> 0.25 µm, 20 uL -> 20 µL.
+    # U+03BC GREEK SMALL LETTER MU, not U+00B5 MICRO SIGN: manuscript.txt writes the SCFA
+    # concentrations as "μM" with U+03BC, and NFKC maps U+00B5 to U+03BC anyway, so emitting
+    # the micro sign here left the built document carrying both codepoints for the same prefix.
+    (re.compile(r"(?<=\d )u(?=[mMgLl]\b)"), "μ"),
+    # Statistical interaction operator: "antibiotic x diet" -> "antibiotic × diet".
+    # Restricted to the four factor names, so ordinary prose can never be caught; it
+    # also chains, so "diet x antibiotic x timepoint" converts both operators.
+    (re.compile(r"\b(diet|antibiotic|timepoint|group) x "
+                r"(?=(?:diet|antibiotic|timepoint|group)\b)"), r"\1 × "),
 )
+
+# --- 1b. italics: taxon names and gene symbols -------------------------------
+# Explicit vocabularies, never patterns. A pattern such as "genus + lowercase word"
+# would italicise "Lactococcus abundance", and "J. fastp" in the reference list looks
+# exactly like an abbreviated binomial.
+#
+# Higher taxa (Firmicutes, Enterobacterales, Lachnospiraceae, Morganellaceae,
+# Erysipelotrichaceae, Bacteroidetes, Verrucomicrobia) are deliberately ABSENT:
+# Nature house style sets family, order and phylum names roman, and only genus and
+# species italic. The author chose that style on 2026-12-07.
+GENERA = [
+    "Acetatifactor", "Akkermansia", "Alistipes", "Angelakisella", "Bacteroides",
+    "Bifidobacterium", "Dialister", "Enterenecus", "Enterococcus", "Escherichia",
+    "Faecalibaculum", "Kineothrix", "Lactococcus", "Lawsonibacter",
+    "Ligilactobacillus", "Methanosphaera", "Morganella", "Mycobacterium", "Pantoea",
+    "Petralouisia", "Phocaeicola", "Prevotella", "Proteus", "Robinsoniella",
+    "Roseburia", "Shigella", "Shuttleworthia",
+]
+# Binomials first, so the whole name is one italic run rather than an italic genus
+# followed by a roman epithet. GTDB suffixes (Roseburia_B, Prevotella_7) are part of
+# the name and italicise with it.
+BINOMIALS = [
+    "Akkermansia muciniphila", "Bacteroides ovatus", "Enterococcus gallinarum",
+    "Lactococcus cremoris", "Lactococcus lactis", "Ligilactobacillus murinus",
+    "Mycobacterium tuberculosis",
+    "A. muciniphila", "E. casseliflavus", "L. cremoris", "L. lactis", "L. murinus",
+    # the SILVA composite taxon, italicised as a unit rather than as two runs
+    # split by a roman hyphen
+    "Escherichia-Shigella",
+]
+GENES = [
+    "lmrD", "rpoB", "rpoC", "ileS", "aadS", "gyrA", "gyrB", "parC", "tolC", "acrB",
+    "acrEF", "mdtE", "mdtEF", "evgA", "gadX", "efrA", "emrE", "leuO",
+    "qnrD1", "qnrD2", "qnrD", "lnuA", "lnuC", "bcd",
+    "vanC", "vanD", "vanG", "vanH", "vanR", "vanT", "vanU", "vanW", "vanX", "vanXY",
+    "vanY",
+]
+# The butyrate gene is literally named "but". The English conjunction occurs 23 times
+# and the gene 25 times, so the gene is matched ONLY by these surrounding phrases,
+# each verified by hand against the text; every lookbehind is fixed width.
+GENE_BUT = [
+    r"(?<=\()but(?=\))", r"\bbut(?= abundance\b)", r"\bbut(?= genes?\b)",
+    r"\bbut(?= ORFs\b)", r"\bbut(?= was detected\b)", r"\bbut(?= fell below\b)",
+    r"(?<=left )but(?= near\b)", r"(?<=as much )but(?= as\b)",
+    r"(?<=carried )but(?= at\b)", r"(?<=regained )but(?= mainly\b)",
+    r"\bbut(?= and bcd\b)", r"(?<=carrying )but(?=,)", r"(?<=For )but(?=,)",
+    # "butyryl-CoA:acetate CoA-transferase (gene but, protein But)" -- the Results
+    # first-use gloss added at rev. 10.52. These patterns are case-sensitive, which is
+    # what keeps the protein form "But" roman, as a protein name should be.
+    r"(?<=gene )but(?=,)",
+]
+_ITALIC = re.compile(
+    "|".join(
+        [r"\b(?:" + "|".join(re.escape(b) for b in BINOMIALS) + r")\b"]
+        + [r"\b(?:" + "|".join(GENERA) + r")(?:_[A-Z0-9]+)?\b"]
+        + [r"\btet\([^)]*\)"]
+        + [r"\b(?:" + "|".join(GENES) + r")\b"]
+        + GENE_BUT
+    )
+)
+
 
 # --- 2. super/subscript tokens ----------------------------------------------
 # A hyphen-minus, not U+2212: the real minus sign is absent from WinAnsi and
@@ -63,7 +137,7 @@ def tokenize(text):
     one token, keeping the output identical to the pre-rev-10.50 single run.
     """
     text = symbols(text)
-    out, pos = [], 0
+    out = []
 
     def plain(s):
         if not s:
@@ -73,6 +147,20 @@ def tokenize(text):
         else:
             out.append((s, None))
 
+    # Italic spans (taxon names, gene symbols) are found first; super/subscripts are
+    # then resolved inside the stretches between them. The two never overlap, since
+    # one matches names and the other numbers.
+    pos = 0
+    for im in _ITALIC.finditer(text):
+        _subsup(text[pos:im.start()], plain, out)
+        out.append((im.group(0), "italic"))
+        pos = im.end()
+    _subsup(text[pos:], plain, out)
+    return out or [("", None)]
+
+
+def _subsup(text, plain, out):
+    pos = 0
     for m in _TOKENS.finditer(text):
         plain(text[pos:m.start()])
         hit = m.group(0)
@@ -90,7 +178,6 @@ def tokenize(text):
             out.append(("2", "sub"))
         pos = m.end()
     plain(text[pos:])
-    return out or [("", None)]
 
 
 def author_tokens(text):
@@ -136,6 +223,8 @@ def rl(text, tokens=None):
             parts.append(f"<super>{piece}</super>")
         elif style == "sub":
             parts.append(f"<sub>{piece}</sub>")
+        elif style == "italic":
+            parts.append(f"<i>{piece}</i>")
         else:
             parts.append(piece)
     return "".join(parts)
@@ -152,6 +241,8 @@ def add_runs(paragraph, text, tokens=None, size=None, bold=None):
             r.font.superscript = True
         elif style == "sub":
             r.font.subscript = True
+        elif style == "italic":
+            r.italic = True
         if bold:
             r.bold = True
         if size:

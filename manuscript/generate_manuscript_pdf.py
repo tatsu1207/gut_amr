@@ -38,7 +38,7 @@ def _read_legends(path):
         t = ln.strip()
         if t == 'Figure legends':
             on = True; continue
-        if on and t == 'Supplementary information':
+        if on and t == 'Additional files':
             break
         m = re.match(r'(Fig\. \d+)\.', t) if on else None
         if m:
@@ -119,36 +119,45 @@ def build_pdf():
     doc_title = next(l.strip() for l in lines if l.strip())
 
     # Track sections to insert figures
-    # npj section names. The BMC-era names (Background, Conclusions, Declarations,
-    # Availability of data and materials) were retired in the rev. 10.37 restructure; a
-    # top-level section missing from this list is rendered as unstyled body text.
+    # Microbiome (BMC) section names, restored in the rev. 10.56 journal switch after
+    # the rev. 10.37 npj restructure had retired them. A top-level section missing from
+    # this list is rendered as unstyled body text, so it must track manuscript.txt.
+    # The declarations subheadings are level 2 and live in subsection_heads below.
     section_heads = [
-        'Abstract', 'Introduction', 'Results', 'Discussion',
-        'Methods', 'Data availability', 'Code availability', 'Acknowledgements',
-        'Author contributions', 'Competing interests',
-        'List of abbreviations', 'References',
-        'Figure legends', 'Supplementary information',
+        'Abstract', 'Background', 'Results', 'Discussion', 'Conclusions',
+        'Methods', 'List of abbreviations', 'Declarations', 'References',
+        'Figure legends', 'Additional files',
     ]
     subsection_heads = [
+        # Declarations subheadings (Microbiome/BMC)
+        'Ethics approval and consent to participate',
+        'Consent for publication',
+        'Availability of data and materials',
+        'Competing interests',
+        'Funding',
+        "Authors' contributions",
+        'Acknowledgements',
         'HFD-induced obesity and metabolic changes',
         'Antibiotics disrupt gut microbiome diversity',
         'Diet-associated community differences persist',
         'Antibiotic treatment drives Lactococcus',
-        'Akkermansia expansion characterizes',
+        'Akkermansia increases in relative abundance',
         'Resistome dynamics reveal',
         'Lactococcus abundance correlates',
         'Genome-resolved metagenomics',
         'Plasmid analysis reveals',
         'Mobile genetic element association',
         'Butyrate-synthesis capacity collapses',
+        'Community-wide functional profiling',
         'Ethics statement', 'Animals and experimental design',
         'Serum cholesterol analysis', 'Quantitative analysis',
         'Fecal DNA extraction', '16S rRNA gene amplicon',
         '16S rRNA gene sequence', 'Shotgun metagenomic sequencing',
         'Metagenomic data processing', 'Metagenomic assembly',
-        'Metagenomic binning', 'Taxonomic classification',
+        'Metagenomic binning', 'MAG dereplication', 'Taxonomic classification',
         'Plasmid and phage', 'Mobile genetic element detection',
-        'Butyrate-synthesis gene analysis', 'Use of large language models',
+        'Butyrate-synthesis gene analysis', 'Community-wide pathway profiling',
+        'Use of large language models',
         'Statistical analysis',
     ]
 
@@ -156,7 +165,7 @@ def build_pdf():
     fig_insert = {
         'HFD-induced obesity and metabolic changes': [("Fig. 1", FIGURE_CAPTIONS["Fig. 1"])],
         'Diet-associated community differences persist': [("Fig. 2", FIGURE_CAPTIONS["Fig. 2"])],
-        'Akkermansia expansion characterizes': [("Fig. 3", FIGURE_CAPTIONS["Fig. 3"])],
+        'Akkermansia increases in relative abundance': [("Fig. 3", FIGURE_CAPTIONS["Fig. 3"])],
         'Lactococcus abundance correlates': [("Fig. 4", FIGURE_CAPTIONS["Fig. 4"])],
         'Plasmid analysis reveals': [("Fig. 5", FIGURE_CAPTIONS["Fig. 5"])],
         'Butyrate-synthesis capacity collapses': [("Fig. 6", FIGURE_CAPTIONS["Fig. 6"])],
@@ -164,6 +173,7 @@ def build_pdf():
 
     current_subsection = None
     skip_comment = False
+    in_legends = False
     i = 0
 
     while i < len(lines):
@@ -180,6 +190,19 @@ def build_pdf():
         is_section = any(line.startswith(s) for s in section_heads)
         # headings never end with a full stop; body paragraphs that merely start with a heading's words do
         is_subsection = any(line.startswith(s) for s in subsection_heads) and not line.endswith('.')
+
+        # The legends are printed inline beneath each figure, so rendering the
+        # standalone 'Figure legends' section as well repeated every legend a second
+        # time -- it did so in every uploaded package until rev. 10.55. Skip it here;
+        # the section stays in manuscript.txt as the source of the inline captions.
+        if is_section and line == 'Figure legends':
+            in_legends = True
+            continue
+        if in_legends:
+            if is_section and line != 'Figure legends':
+                in_legends = False      # 'Additional files' resumes output
+            else:
+                continue
 
         if is_section:
             if line == 'Results':

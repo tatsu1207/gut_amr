@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build the single merged Supplementary Information PDF required by npj Biofilms and Microbiomes.
+"""Build the merged supplementary PDF, submitted to Microbiome (BMC) as Additional file 1.
 
-Large data tables stay in supplementary_tables.xlsx as Supplementary Data 1-15 (titles and
+Large data tables stay in supplementary_tables.xlsx as Supplementary Data 1-16 (titles and
 legends listed here); figures and Supplementary Table 1 are rendered inline.
 """
 import os
@@ -41,10 +41,10 @@ SMALL = ParagraphStyle("S", parent=BODY, fontSize=8, leading=10)
 
 doc = SimpleDocTemplate(OUT, pagesize=A4, topMargin=0.8*inch, bottomMargin=0.8*inch,
                         leftMargin=0.8*inch, rightMargin=0.8*inch,
-                        title="Supplementary Information")
+                        title="Additional file 1: Supplementary Information")
 S = []
 
-S.append(Paragraph("Supplementary Information", H1))
+S.append(Paragraph("Additional file 1: Supplementary Information", H1))
 S.append(Paragraph(rl(TITLE), BODY))
 S.append(Paragraph(rl(AUTHORS), BODY))
 S.append(Spacer(1, 16))
@@ -57,9 +57,9 @@ contents = [
     ["Supplementary Fig. 4", "The 25 individual ARGs that changed most"],
     ["Supplementary Fig. 5", "Pathway profiling, sequencing depth, and the butyrate method comparison"],
     ["Supplementary Table 1", "PERMANOVA results across timepoints"],
-    ["Supplementary Data 1-15", "Titles and legends; the data are provided as a separate Excel workbook "
+    ["Supplementary Data 1-16", "Titles and legends; the data are provided as a separate Excel workbook "
                                 "(supplementary_tables.xlsx), one or more sheets per item, sheet names "
-                                "prefixed SD1-SD15"],
+                                "prefixed SD1-SD16"],
 ]
 t = Table([[Paragraph(f"<b>{a}</b>", SMALL), Paragraph(b, SMALL)] for a, b in contents],
           colWidths=[1.6*inch, 4.6*inch])
